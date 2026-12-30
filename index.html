@@ -112,7 +112,7 @@
 
     /* Saubere Druckansicht für Rezepte */
     @media print {
-      header, footer, #home-hero, #discovery-panel, #shopping-drawer, #recipe-modal, #delete-modal, #lightbox-modal, #toast, .no-print {
+      header, footer, #home-hero, #discovery-panel, #shopping-drawer, #recipe-modal, #cloud-modal, #delete-modal, #lightbox-modal, #toast, .no-print {
         display: none !important;
       }
       body, #detail-view {
@@ -135,7 +135,15 @@
         </span>
       </button>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" onclick="openCloudModal()" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-charcoal/15 bg-paper text-sm font-medium text-charcoal hover:bg-sand transition-colors" title="Familien-Cloud (Cloudflare D1)" aria-label="Familien-Cloud öffnen">
+          <span data-cloud-dot class="w-2 h-2 rounded-full bg-muted/60 shrink-0"></span>
+          <svg class="w-4 h-4 text-sage shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+          </svg>
+          <span class="hidden md:inline" data-cloud-header-label>Cloud</span>
+        </button>
+
         <button type="button" onclick="openShoppingDrawer()" class="relative inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-terracotta/30 bg-terracotta-soft text-sm font-medium text-terracotta hover:bg-terracotta/15 hover:border-terracotta/45 transition-colors" aria-label="Einkaufsliste öffnen">
           <svg class="w-4 h-4 text-terracotta" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
@@ -215,7 +223,7 @@
             </div>
           </div>
 
-          <!-- Kurzbeschreibung & Hauptaktionen (Mobile: unter dem Bild | Desktop: links unten) -->
+          <!-- Kurzbeschreibung, Hauptaktionen & Familien-Cloud-Leiste (Mobile: unter dem Bild | Desktop: links unten) -->
           <div class="lg:col-span-7 order-3 lg:order-3">
             <p class="text-base sm:text-lg text-muted leading-relaxed max-w-xl">
               Die Süess'sche Sammlung von Lieblingsrezepten, Klassikern und saisonalen Gerichten - jederzeit griffbereit.
@@ -243,6 +251,20 @@
                 </svg>
                 <span>Backup</span>
               </button>
+            </div>
+
+            <!-- Dezente Statusleiste für die gemeinsame Cloudflare-D1-Datenbank -->
+            <div class="mt-5 pt-3.5 border-t border-charcoal/8 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+              <button type="button" onclick="openCloudModal()" class="inline-flex items-center gap-2 text-left text-muted hover:text-charcoal transition-colors group">
+                <span data-cloud-dot class="w-2.5 h-2.5 rounded-full bg-muted/60 shrink-0"></span>
+                <span data-cloud-hero-text class="font-medium group-hover:underline">Familien-Cloud einrichten (Cloudflare D1)</span>
+              </button>
+              <div class="flex items-center gap-2">
+                <button id="cloud-hero-upload-btn" type="button" onclick="openCloudModal()" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-terracotta-soft border border-terracotta/30 text-[11px] font-semibold text-terracotta hover:bg-terracotta/15 transition-colors"></button>
+                <button id="cloud-hero-refresh-btn" type="button" onclick="syncWithCloud({ silent: false })" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-charcoal/12 bg-cream text-[11px] font-medium text-charcoal hover:bg-sand transition-colors">
+                  <span>↻ Aktualisieren</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -365,7 +387,7 @@
   <!-- FOOTER -->
   <footer class="mt-auto border-t border-charcoal/10 bg-paper/70 py-6 px-4 text-center">
     <p class="font-serif font-bold text-charcoal">Süess &amp; Salzig <span class="font-normal text-muted">·</span> <span class="font-semibold text-terracotta">Unser Familienkochbuch</span></p>
-    <p class="text-xs text-muted mt-1">Rezepte werden lokal in deinem Browser gespeichert · Nutze <strong>Backup</strong> für eine Sicherheitskopie.</p>
+    <p class="text-xs text-muted mt-1">Gemeinsame Rezepte über <strong>Familien-Cloud (D1)</strong> · Favoriten &amp; Einkaufsliste bleiben privat auf deinem Gerät.</p>
   </footer>
 
   <!-- SLIDE-OVER: EINKAUFSLISTE -->
@@ -417,6 +439,103 @@
         </div>
       </div>
     </aside>
+  </div>
+
+  <!-- MODAL: FAMILIEN-CLOUD (CLOUDFLARE D1) -->
+  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-charcoal/60 backdrop-blur-sm items-center justify-center p-3 sm:p-5" onclick="closeCloudModal()">
+    <div class="bg-cream w-full max-w-lg max-h-[92vh] rounded-2xl shadow-2xl border border-charcoal/10 flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+
+      <div class="px-5 sm:px-6 py-4 bg-paper border-b border-charcoal/10 flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <h2 class="font-serif text-xl sm:text-2xl font-bold text-charcoal">Familien-Cloud</h2>
+          <p class="text-xs text-muted mt-0.5">Gemeinsame Rezept-Datenbank via Cloudflare D1</p>
+        </div>
+        <button type="button" onclick="closeCloudModal()" class="p-2 rounded-xl text-muted hover:text-charcoal hover:bg-sand transition-colors" aria-label="Fenster schliessen">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">
+        <!-- Statuskarte -->
+        <div id="cloud-status-card" class="rounded-2xl border border-charcoal/12 bg-paper p-4 space-y-3">
+          <div class="flex items-start gap-2.5">
+            <span data-cloud-dot class="w-2.5 h-2.5 rounded-full bg-muted/60 mt-1.5 shrink-0"></span>
+            <div class="min-w-0 flex-1">
+              <p id="cloud-status-title" class="text-sm font-semibold text-charcoal">Noch nicht synchronisiert</p>
+              <p id="cloud-status-detail" class="text-xs text-muted mt-0.5 leading-relaxed">Gib euren Familien-PIN ein, um gemeinsame Rezepte zu laden und eigene hochzuladen.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-charcoal/8 text-center">
+            <div class="rounded-xl bg-cream py-2 px-1">
+              <p id="cloud-count-local" class="text-base font-bold text-charcoal tabular-nums">0</p>
+              <p class="text-[10px] font-medium uppercase tracking-wide text-muted">Lokal</p>
+            </div>
+            <div class="rounded-xl bg-cream py-2 px-1">
+              <p id="cloud-count-remote" class="text-base font-bold text-sage-dark tabular-nums">–</p>
+              <p class="text-[10px] font-medium uppercase tracking-wide text-muted">In Cloud</p>
+            </div>
+            <div class="rounded-xl bg-cream py-2 px-1">
+              <p id="cloud-count-unsynced" class="text-base font-bold text-terracotta tabular-nums">0</p>
+              <p class="text-[10px] font-medium uppercase tracking-wide text-muted">Nur lokal</p>
+            </div>
+          </div>
+
+          <div id="cloud-sync-actions" class="hidden flex-wrap gap-2 pt-1">
+            <button id="cloud-refresh-btn" type="button" onclick="syncWithCloud({ silent: false })" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-charcoal/15 bg-cream text-xs sm:text-sm font-medium text-charcoal hover:bg-sand disabled:opacity-60 transition-colors">
+              <span>↻ Jetzt aktualisieren</span>
+            </button>
+            <button id="cloud-upload-local-btn" type="button" onclick="uploadLocalRecipesToCloud()" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-terracotta text-cream text-xs sm:text-sm font-semibold hover:bg-terracotta-dark disabled:opacity-60 transition-colors">
+              <span>↑ Lokale hochladen</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Fehlermeldung / Setup-Hinweis -->
+        <div id="cloud-feedback-box" class="hidden rounded-xl px-4 py-3 text-xs leading-relaxed"></div>
+
+        <!-- Verbindungsformular (geteilt mit KI-Foto-Scan!) -->
+        <div class="rounded-2xl border border-charcoal/12 bg-paper p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-charcoal">Verbindung (geteilt mit KI-Foto-Scan)</h3>
+          </div>
+
+          <p id="cloud-default-url-hint" class="hidden text-[11px] font-medium text-sage-dark bg-sage-soft border border-sage/20 rounded-xl px-3 py-2"></p>
+
+          <div>
+            <label for="cloud-worker-url-input" class="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Worker-Adresse (URL)</label>
+            <input id="cloud-worker-url-input" type="url" placeholder="https://tight-fire-0ffb.asueess.workers.dev" class="w-full px-3 py-2 rounded-xl bg-cream border border-charcoal/15 text-xs sm:text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage">
+          </div>
+
+          <div>
+            <label for="cloud-family-pin-input" class="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Familien-PIN</label>
+            <div class="relative">
+              <input id="cloud-family-pin-input" type="password" autocomplete="off" placeholder="euer Familien-Code" onkeydown="if (event.key === 'Enter') { event.preventDefault(); connectCloudFromModal(); }" class="w-full pl-3 pr-20 py-2 rounded-xl bg-cream border border-charcoal/15 text-xs sm:text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage">
+              <button id="cloud-pin-toggle-btn" type="button" onclick="toggleCloudPinVisibility()" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-[11px] font-medium text-muted hover:text-charcoal hover:bg-sand transition-colors">
+                Zeigen
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="cloud-connect-btn" type="button" onclick="connectCloudFromModal()" class="px-4 py-2.5 rounded-xl bg-sage text-cream text-xs sm:text-sm font-semibold hover:bg-sage-dark disabled:opacity-60 transition-colors">
+              Verbinden &amp; synchronisieren
+            </button>
+            <button type="button" onclick="resetScanConfig()" class="px-3 py-2 rounded-xl text-xs font-medium text-muted hover:text-red-700 hover:bg-red-50 transition-colors">
+              Zurücksetzen
+            </button>
+          </div>
+        </div>
+
+        <!-- Datenschutz & Was wird geteilt -->
+        <div class="rounded-2xl bg-sage-soft/75 border border-sage/15 p-3.5 text-xs text-charcoal/85 space-y-1 leading-relaxed">
+          <p><strong class="text-sage-dark">Gemeinsam für alle:</strong> Rezepte, Zutaten, Schritte, Notizen und Fotos (bleiben auch bei künftigen Updates von <code>index.html</code> erhalten).</p>
+          <p><strong class="text-sage-dark">Privat auf deinem Gerät:</strong> Persönliche Favoriten und deine eigene Einkaufsliste.</p>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL: REZEPT HINZUFÜGEN / BEARBEITEN -->
@@ -477,7 +596,7 @@
 
             <div class="p-4 pt-3 border-t border-charcoal/10 space-y-3 bg-cream/60">
               <p class="text-[11px] text-muted leading-relaxed">
-                Dein Gemini-API-Key gehört <strong>niemals</strong> in die HTML-Datei, sondern sicher als Secret in deinen Cloudflare Worker. Hier trägst du nur die öffentliche Worker-Adresse und (falls gesetzt) euren kurzen Familien-PIN ein.
+                Dein Gemini-API-Key gehört <strong>niemals</strong> in die HTML-Datei, sondern sicher als Secret in deinen Cloudflare Worker. Hier trägst du nur die öffentliche Worker-Adresse und (falls gesetzt) euren kurzen Familien-PIN ein – gilt automatisch auch für die Familien-Cloud.
               </p>
 
               <p id="scan-default-url-hint" class="hidden text-[11px] font-medium text-sage-dark bg-sage-soft border border-sage/20 rounded-xl px-3 py-2"></p>
@@ -490,7 +609,7 @@
               <div>
                 <label for="scan-family-pin-input" class="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Familien-PIN (falls im Worker gesetzt)</label>
                 <div class="relative">
-                  <input id="scan-family-pin-input" type="password" autocomplete="off" placeholder="z. B. unser Familien-Code" class="w-full pl-3 pr-16 py-2 rounded-xl bg-paper border border-charcoal/15 text-xs sm:text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage">
+                  <input id="scan-family-pin-input" type="password" autocomplete="off" placeholder="z. B. unser Familien-Code" class="w-full pl-3 pr-20 py-2 rounded-xl bg-paper border border-charcoal/15 text-xs sm:text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage">
                   <button id="scan-pin-toggle-btn" type="button" onclick="toggleScanPinVisibility()" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-[11px] font-medium text-muted hover:text-charcoal hover:bg-sand transition-colors">
                     Zeigen
                   </button>
@@ -722,18 +841,18 @@
 
   <script>
     // =========================================================================
-    // 1. KONSTANTEN & REZEPT-DATENBANK (46 aus Kochbuch - SMALL.docx + 6 Klassiker)
+    // 1. KONSTANTEN & REZEPT-DATENBANK (3 neue aus Backup + 46 Kochbuch + 6 Klassiker = 55)
     // =========================================================================
     const STORAGE_KEY = 'sueess_salzig_recipes_v2';
     const SHOPPING_KEY = 'sueess_salzig_shopping_v1';
     const SCAN_CONFIG_KEY = 'sueess_salzig_scan_config_v1';
-    const KOCHBUCH_IMPORT_FLAG = 'sueess_salzig_kochbuch_small_v1';
+    const CLOUD_META_KEY = 'sueess_salzig_cloud_meta_v1';
+    const KOCHBUCH_IMPORT_FLAG = 'sueess_salzig_kochbuch_small_v2';
     const TAG_MIGRATION_FLAG = 'sueess_salzig_tags_grosi_v1';
     const ORIGIN_MIGRATION_FLAG = 'sueess_salzig_origin_sammlung_v1';
 
-    // Öffentliche Cloudflare-Worker-URL für Variante B (KEIN API-Key und KEIN Familien-PIN hier eintragen!)
-    // Beispiel: 'https://sueess-ki-proxy.dein-name.workers.dev'
-    const DEFAULT_SCAN_WORKER_URL = '';
+    // Öffentliche Cloudflare-Worker-URL für KI-Foto-Scan & D1-Datenbank (KEIN API-Key und KEIN Familien-PIN hier eintragen!)
+    const DEFAULT_SCAN_WORKER_URL = 'https://tight-fire-0ffb.asueess.workers.dev';
 
     const QUICK_TAG_SUGGESTIONS = [
       'vegetarisch', 'Fleisch', 'Fisch', 'schnell', 'Ofengericht',
@@ -763,6 +882,119 @@
     function hdr(label) {
       return { amount: null, unit: '', name: `— ${label} —`, isHeader: true };
     }
+
+    // 3 neu erfasste Rezepte aus dem Familien-Backup vom 29.12.2026
+    const USER_BACKUP_RECIPES = [
+      {
+        id: 'rec-1798579055049-9ujc',
+        title: 'Warmer Spargelsalat',
+        category: 'Salate',
+        servings: 4,
+        prepTime: null,
+        tags: ['Fleisch', 'Saisonal', 'Sepp', 'I Dodici Apostoli'],
+        origin: "I'dodici Apostoli",
+        favorite: false,
+        ingredients: [
+          { amount: 500, unit: 'g', name: 'grüne Spargeln' },
+          { amount: 150, unit: 'g', name: 'Schalotten oder Zwiebeln' },
+          { amount: null, unit: '', name: 'Salz, Pfeffer aus der Mühle' },
+          { amount: 3, unit: 'EL', name: 'Olivenöl' },
+          { amount: 200, unit: 'g', name: 'Cherry-Tomaten' },
+          { amount: 3, unit: 'Tranchen', name: 'Rohschinken' },
+          { amount: 4, unit: 'EL', name: 'Aceto Balsamico' },
+          { amount: 1, unit: '', name: 'Parmesan am Stück' }
+        ],
+        steps: [
+          'Spargeln unten frisch anschneiden und nur wenn nötig das untere Drittel schälen.',
+          'Die Schalotten vierteln, den Schinken in Streifen schneiden.',
+          'Wasser aufkochen, leicht salzen und Spargeln in 8 bis 10 Minuten knackig garen.',
+          'In einer Pfanne einen Esslöffel Öl nicht zu stark erhitzen und die Schalotten darin etwa 5 Minuten weiter dünsten, mit Salz und Pfeffer würzen.',
+          'Wasser sorgfältig abgiessen, Spargeln kurz abtropfen lassen. Auf Teller verteilen, Cherry-Tomaten, Schalotten und Schinkenstreifen darüber geben.',
+          'Alles mit Balsamico und dem restlichen Öl beträufeln.',
+          'Den Parmesan mit dem Sparschäler darüber hobeln.'
+        ],
+        notes: '',
+        image: ''
+      },
+      {
+        id: 'rec-1798578755346-q4hv',
+        title: 'Birnbrot',
+        category: 'Gebäck',
+        servings: 2,
+        prepTime: 90,
+        tags: ['vegetarisch', 'Saisonal', 'Vorbereitbar'],
+        origin: 'Nach Vreni',
+        favorite: false,
+        ingredients: [
+          hdr('Brotteig'),
+          { amount: 300, unit: 'g', name: 'Mehl' },
+          { amount: 1, unit: 'TL', name: 'Salz' },
+          { amount: 30, unit: 'g', name: 'Butter, weich' },
+          { amount: 15, unit: 'g', name: 'Hefe' },
+          { amount: 1, unit: 'dl', name: 'Milch' },
+          { amount: 1, unit: 'dl', name: 'Wasser' },
+          hdr('Füllung'),
+          { amount: 500, unit: 'g', name: 'Dörrbirnen' },
+          { amount: 2, unit: 'dl', name: 'Wasser' },
+          { amount: 2, unit: 'dl', name: 'Rotwein' },
+          { amount: 100, unit: 'g', name: 'Dörrpflaumen' },
+          { amount: 3, unit: 'EL', name: 'Kirsch' },
+          { amount: 2, unit: 'EL', name: 'Birnbrotgewürz, z. B. von Butty' },
+          { amount: 1, unit: 'Stk', name: 'Zitrone, nur abgeriebene Schale' },
+          { amount: 80, unit: 'g', name: 'Zucker' },
+          { amount: 0.5, unit: '', name: 'der Brotteigmenge' },
+          { amount: 150, unit: 'g', name: 'Feigen, in Streifen geschnitten' },
+          { amount: 150, unit: 'g', name: 'Sultaninen, Weinbeeren und Rosinen, nach Belieben gemischt' },
+          { amount: 50, unit: 'g', name: 'Orangeatwürfeli' },
+          { amount: 50, unit: 'g', name: 'Haselnüsse, Mandeln und Baumnüsse, ganz' }
+        ],
+        steps: [
+          'Für den Brotteig alle Zutaten auf das Mehl geben. Die Hefe mit einem Teil der Milch anrühren. Alles zu einem weichen Teig vermischen, gut kneten und dann bis zur Verwendung kühlstellen.',
+          'Birnen über Nacht im Wasser einweichen, dann mit dem Wasser und Rotwein im Dampfkochtopf 10 Minuten kochen. Auskühlen lassen, Fliege und Stiel entfernen. Birnen und Pflaumen fein hacken oder durch den Fleischwolf treiben. Restliche Kochflüssigkeit zur Masse mischen.',
+          'Kirsch, Gewürz, Zitronenschale und Zucker beifügen. Die Masse mit der Hälfte des Brotteiges gut verkneten. Dann die restlichen Zutaten darunterarbeiten. Die Masse sollte sehr weich sein. Jeweils die Hälfte der Birnbrotmasse mit Eiweiss...',
+          'Den restlichen Brotteig halbieren und je zu einem Rechteck von 20 x 30 cm auswallen. Die 4 Teigecken ausschneiden, Teig mit Eiweiss bestreichen, ein Laib Birnbrotmasse auf den Teig legen und ein Brot formen. Mit Teigresten verzieren, mit Ei bestreichen und mit einer Gabel gut einstechen. 1 Stunde aufgehen lassen.',
+          'Backen: 50 Minuten auf der untersten Rille des auf 200 Grad vorgeheizten Ofens.'
+        ],
+        notes: 'Die Rezeptzutaten ergeben 2 Brote.',
+        image: ''
+      },
+      {
+        id: 'rec-1798576885908-bowq',
+        title: 'Grabser Süppli',
+        category: 'Vorspeisen & Suppen',
+        servings: 4,
+        prepTime: 60,
+        tags: ['Fleisch', 'Saisonal', 'Sepp'],
+        origin: 'Nach Sepp',
+        favorite: false,
+        ingredients: [
+          { amount: 70, unit: 'g', name: 'Speck, sehr fein gewürfelt' },
+          { amount: 50, unit: 'g', name: 'Mostbröckli, in feiner Julienne' },
+          { amount: 70, unit: 'g', name: 'Rüebli, sehr fein gewürfelt' },
+          { amount: 30, unit: 'g', name: 'Lauch, sehr fein geschnitten (Julienne)' },
+          { amount: 70, unit: 'g', name: 'Sellerie, sehr fein gewürfelt' },
+          { amount: 50, unit: 'g', name: 'Türggemehl (Maizena)' },
+          { amount: 1, unit: 'Stk', name: 'mittlere Zwiebel, sehr fein gehackt' },
+          { amount: 2, unit: 'Stk', name: 'mittlere Knoblauchzehen, sehr fein gehackt' },
+          { amount: 1, unit: 'l', name: 'Fleischbrühe (evtl. manuell entfettet)' },
+          { amount: 2, unit: 'dl', name: 'Doppelrahm' },
+          { amount: 2, unit: 'dl', name: 'Milch' },
+          { amount: 2, unit: 'Stk', name: 'Eigelb' },
+          { amount: null, unit: '', name: 'Salz, Pfeffer' },
+          { amount: null, unit: '', name: 'Petersilie oder Schnittlauch' }
+        ],
+        steps: [
+          'Speckwürfeli glasig andünsten, Hitze reduzieren, Zwiebeln anziehen, Hitze reduzieren, Gemüse andünsten und mit Maismehl anziehen, mit Fleischbrühe ablöschen.',
+          'Milch und Mostbröckli beigeben und ca. 1 Stunde köcheln lassen, mit Salz und Pfeffer etwas abschmecken.',
+          'Den Doppelrahm von Hand steif schlagen, die Eigelb darunterziehen.',
+          'Unter starkem Rühren die Suppe an die Rahm/Ei-Masse giessen (Achtung: Temperatur unter 75 Grad wegen dem Eigelb).',
+          'Mit Petersilie oder Schnittlauch verzieren (Croutons eignen sich ebenfalls).',
+          'Achtung: Die Suppe darf in diesem Zustand nicht mehr aufgekocht werden, d.h. beim Aufwärmen nur auf ca. 70 Grad erhitzen.'
+        ],
+        notes: 'Handschriftliche Korrektur bei den Zutaten: Maizena wurde über Türggemehl geschrieben.',
+        image: ''
+      }
+    ];
 
     // 46 Rezepte aus "Kochbuch - SMALL.docx"
     const KOCHBUCH_SMALL_RECIPES = [
@@ -2309,7 +2541,7 @@
       }
     ];
 
-    // 6 klassische Beispielrezepte (Apéro, Hauptgerichte, Desserts -> insgesamt 52 Rezepte)
+    // 6 klassische Beispielrezepte (Apéro, Hauptgerichte, Desserts -> insgesamt 55 Rezepte)
     const DEFAULT_RECIPES = [
       {
         id: 'def-01',
@@ -2505,6 +2737,19 @@
     let scanInFlight = false;
     let scanAbortController = null;
 
+    // Zustand für die gemeinsame Cloudflare-D1-Datenbank
+    let cloudMeta = {
+      lastSyncAt: 0,
+      lastCloudCount: null,
+      knownCloudIds: [],
+      pendingUpserts: [],
+      pendingDeletes: []
+    };
+    let cloudState = 'idle'; // 'idle' | 'syncing' | 'connected' | 'pin-required' | 'needs-worker-update' | 'needs-d1-binding' | 'error'
+    let cloudStatusMessage = '';
+    let cloudSyncInFlight = false;
+    let cloudFeedback = null; // { message, type: 'error' | 'warn' | 'ok' }
+
     let pendingDeleteId = null;
     let lastAiSuggestion = null;
 
@@ -2515,13 +2760,19 @@
     let editingRecipeId = null;
     let heroPreviewObjectUrl = '';
 
+    // Lokaler Sitzungszustand für abgehakte Zutaten/Schritte in der Detailansicht
+    let detailCheckedIngredients = new Set();
+    let detailCheckedSteps = new Set();
+    let shoppingCloseTimer = null;
+
     // =========================================================================
-    // 3. INITIALISIERUNG & SPEICHERUNG (mit abgesichertem try/catch)
+    // 3. INITIALISIERUNG
     // =========================================================================
     function initApp() {
       loadRecipes();
       loadShoppingList();
       loadScanConfig();
+      loadCloudMeta();
       renderQuickTagButtons();
       renderCategoryPills();
       renderDietFilterPills();
@@ -2529,11 +2780,22 @@
       updateFavoriteCountBadge();
       updateShoppingBadges();
       updateScanStatusUI();
+      updateCloudUI();
       updateViewVisibility();
+
       // Falls ein gecachter Ladefehler vor dem Ausführen des Scripts auftrat, Fallback aktivieren
       const heroImg = document.getElementById('home-hero-img');
       if (heroImg && heroImg.complete && heroImg.naturalWidth === 0) {
         showHeroImageFallback();
+      }
+
+      // Automatische Synchronisierung beim Start (nur wenn Worker-URL & PIN bereits hinterlegt)
+      if (isValidWorkerUrl(getEffectiveWorkerUrl())) {
+        if (scanConfig.familyPin) {
+          syncWithCloud({ silent: true });
+        } else {
+          probeCloudCapabilities();
+        }
       }
     }
 
@@ -2580,11 +2842,6 @@
       event.target.value = '';
     }
 
-    // Lokaler Sitzungszustand für abgehakte Zutaten/Schritte in der Detailansicht
-    let detailCheckedIngredients = new Set();
-    let detailCheckedSteps = new Set();
-    let shoppingCloseTimer = null;
-
     // =========================================================================
     // 3b. ALLGEMEINE HILFSFUNKTIONEN (XSS-Schutz, Mengen, Toast, Bild, Clipboard)
     // =========================================================================
@@ -2595,6 +2852,14 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeImageSrc(src) {
+      const s = String(src || '').trim();
+      if (!s) return '';
+      if (/^data:image\/[a-zA-Z0-9.+-]+;base64,/.test(s)) return s;
+      if (/^https:\/\//.test(s)) return s;
+      return '';
     }
 
     function showToast(message, isError = false) {
@@ -2611,7 +2876,7 @@
       toastTimer = setTimeout(() => {
         toast.classList.add('translate-y-20', 'opacity-0');
         toast.classList.remove('translate-y-0', 'opacity-100');
-      }, isError ? 4200 : 3000);
+      }, isError ? 4200 : 3200);
     }
 
     function parseAmountInput(raw) {
@@ -2686,10 +2951,43 @@
       return rest === 0 ? `${h} Std.` : `${h} Std. ${rest} Min.`;
     }
 
+    function formatRelativeTime(timestamp) {
+      const ts = Number(timestamp) || 0;
+      if (!ts) return '';
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 45) return 'gerade eben';
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `vor ${diffMin} Min.`;
+      const d = new Date(ts);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const today = new Date();
+      if (d.toDateString() === today.toDateString()) {
+        return `heute, ${hh}:${mm}`;
+      }
+      return `${dd}.${mo}., ${hh}:${mm}`;
+    }
+
+    // Ergänzt automatisch https://, falls beim Einfügen der Worker-Adresse das Protokoll fehlt
+    function normalizeWorkerUrlInput(raw) {
+      let clean = String(raw || '').trim().replace(/\/+$/, '');
+      if (!clean) return '';
+      if (!/^https?:\/\//i.test(clean)) {
+        if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(clean)) {
+          clean = 'http://' + clean;
+        } else {
+          clean = 'https://' + clean;
+        }
+      }
+      return clean;
+    }
+
     function getEffectiveWorkerUrl() {
       const localUrl = (scanConfig && typeof scanConfig.workerUrl === 'string') ? scanConfig.workerUrl.trim() : '';
       const fallbackUrl = (typeof DEFAULT_SCAN_WORKER_URL === 'string') ? DEFAULT_SCAN_WORKER_URL.trim() : '';
-      return (localUrl || fallbackUrl).replace(/\/+$/, '');
+      return normalizeWorkerUrlInput(localUrl || fallbackUrl);
     }
 
     function isValidWorkerUrl(url) {
@@ -2750,6 +3048,49 @@
       });
     }
 
+    // Sicherheits-Nachkomprimierung, falls ein Bild zu gross für das 2-MB-Limit von Cloudflare D1 wäre
+    function ensureCloudSafeImage(dataUrl) {
+      const s = String(dataUrl || '');
+      if (!s || s.length <= 1_100_000 || !/^data:image\//.test(s)) {
+        return Promise.resolve(s);
+      }
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let width = img.naturalWidth || img.width;
+            let height = img.naturalHeight || img.height;
+            const maxDim = 800;
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(s);
+              return;
+            }
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.6));
+          } catch {
+            resolve(s);
+          }
+        };
+        img.onerror = () => resolve(s);
+        img.src = s;
+      });
+    }
+
     // Robuste Zwischenablage-Funktion (funktioniert auch in iFrames via execCommand)
     function copyTextToClipboard(text) {
       try {
@@ -2779,7 +3120,7 @@
     // 3c. SPEICHER, MIGRATIONEN & INITIALDATEN (localStorage)
     // =========================================================================
     function buildDefaultDataset() {
-      return deepClone([...KOCHBUCH_SMALL_RECIPES, ...DEFAULT_RECIPES]);
+      return deepClone([...USER_BACKUP_RECIPES, ...KOCHBUCH_SMALL_RECIPES, ...DEFAULT_RECIPES]);
     }
 
     function normalizeRecipe(item, fallbackPrefix = 'rec') {
@@ -2817,7 +3158,8 @@
         ingredients,
         steps: Array.isArray(safe.steps) ? safe.steps.map(s => String(s || '').trim()).filter(Boolean) : [],
         notes: String(safe.notes || '').trim(),
-        image: String(safe.image || '')
+        image: sanitizeImageSrc(safe.image),
+        updatedAt: Number(safe.updatedAt) || 0
       };
     }
 
@@ -2854,7 +3196,7 @@
       }
 
       if (!loaded) {
-        recipes = buildDefaultDataset();
+        recipes = buildDefaultDataset().map(r => normalizeRecipe(r));
         safeStorageSet(KOCHBUCH_IMPORT_FLAG, '1');
         safeStorageSet(TAG_MIGRATION_FLAG, '1');
         safeStorageSet(ORIGIN_MIGRATION_FLAG, '1');
@@ -2865,15 +3207,14 @@
       recipes = loaded;
       let changed = false;
 
-      // Einmaliges Nachimportieren fehlender Basis-Rezepte ohne Überschreiben eigener Änderungen
+      // Einmaliges Nachimportieren fehlender Basis-Rezepte (inkl. neuer Backup-Rezepte) ohne Überschreiben eigener Änderungen
       if (safeStorageGet(KOCHBUCH_IMPORT_FLAG) !== '1') {
         const existingIds = new Set(recipes.map(r => r.id));
-        buildDefaultDataset().forEach(defRec => {
-          if (!existingIds.has(defRec.id)) {
-            recipes.push(defRec);
-            changed = true;
-          }
-        });
+        const missing = buildDefaultDataset().map(r => normalizeRecipe(r)).filter(defRec => !existingIds.has(defRec.id));
+        if (missing.length > 0) {
+          recipes = [...missing, ...recipes];
+          changed = true;
+        }
         safeStorageSet(KOCHBUCH_IMPORT_FLAG, '1');
       }
 
@@ -2973,6 +3314,798 @@
       return safeStorageSet(SCAN_CONFIG_KEY, JSON.stringify(scanConfig));
     }
 
+    function loadCloudMeta() {
+      const raw = safeStorageGet(CLOUD_META_KEY);
+      if (!raw) {
+        cloudMeta = { lastSyncAt: 0, lastCloudCount: null, knownCloudIds: [], pendingUpserts: [], pendingDeletes: [] };
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        cloudMeta = {
+          lastSyncAt: Number(parsed?.lastSyncAt) || 0,
+          lastCloudCount: (typeof parsed?.lastCloudCount === 'number') ? parsed.lastCloudCount : null,
+          knownCloudIds: Array.isArray(parsed?.knownCloudIds) ? parsed.knownCloudIds.map(String) : [],
+          pendingUpserts: Array.isArray(parsed?.pendingUpserts) ? [...new Set(parsed.pendingUpserts.map(String))] : [],
+          pendingDeletes: Array.isArray(parsed?.pendingDeletes) ? [...new Set(parsed.pendingDeletes.map(String))] : []
+        };
+      } catch {
+        cloudMeta = { lastSyncAt: 0, lastCloudCount: null, knownCloudIds: [], pendingUpserts: [], pendingDeletes: [] };
+      }
+    }
+
+    function saveCloudMeta() {
+      return safeStorageSet(CLOUD_META_KEY, JSON.stringify(cloudMeta));
+    }
+
+    // =========================================================================
+    // 3d. FAMILIEN-CLOUD (CLOUDFLARE D1 ÜBER BESTEHENDEN WORKER)
+    // =========================================================================
+    function buildCloudHeaders(includeJson = false) {
+      const headers = {};
+      if (includeJson) headers['Content-Type'] = 'application/json';
+      if (scanConfig.familyPin) headers['X-Family-Pin'] = scanConfig.familyPin;
+      return headers;
+    }
+
+    function stripLocalFavorite(rec) {
+      return {
+        id: rec.id,
+        title: rec.title,
+        category: rec.category,
+        servings: rec.servings,
+        prepTime: rec.prepTime,
+        tags: rec.tags,
+        origin: rec.origin,
+        ingredients: rec.ingredients,
+        steps: rec.steps,
+        notes: rec.notes,
+        image: rec.image || '',
+        updatedAt: rec.updatedAt || Date.now()
+      };
+    }
+
+    function getLocalOnlyRecipes() {
+      const known = new Set(cloudMeta.knownCloudIds || []);
+      return recipes.filter(r => !known.has(r.id));
+    }
+
+    function markPendingUpsert(id) {
+      if (!id) return;
+      cloudMeta.pendingDeletes = cloudMeta.pendingDeletes.filter(x => x !== id);
+      if (!cloudMeta.pendingUpserts.includes(id)) {
+        cloudMeta.pendingUpserts.push(id);
+      }
+      saveCloudMeta();
+    }
+
+    function clearPendingUpsert(id) {
+      cloudMeta.pendingUpserts = cloudMeta.pendingUpserts.filter(x => x !== id);
+      saveCloudMeta();
+    }
+
+    function markPendingDelete(id) {
+      if (!id) return;
+      cloudMeta.pendingUpserts = cloudMeta.pendingUpserts.filter(x => x !== id);
+      if (!cloudMeta.pendingDeletes.includes(id)) {
+        cloudMeta.pendingDeletes.push(id);
+      }
+      saveCloudMeta();
+    }
+
+    function clearPendingDelete(id) {
+      cloudMeta.pendingDeletes = cloudMeta.pendingDeletes.filter(x => x !== id);
+      saveCloudMeta();
+    }
+
+    function setCloudFeedback(message, type = 'error') {
+      cloudFeedback = message ? { message, type } : null;
+      updateCloudUI();
+    }
+
+    function updateCloudUI() {
+      const effectiveUrl = getEffectiveWorkerUrl();
+      const hasDefault = Boolean(String(DEFAULT_SCAN_WORKER_URL || '').trim());
+      const localOnlyCount = getLocalOnlyRecipes().length;
+      const pendingCount = cloudMeta.pendingUpserts.length + cloudMeta.pendingDeletes.length;
+
+      let dotClass = 'bg-muted/60';
+      let heroText = 'Familien-Cloud einrichten (Cloudflare D1)';
+      let headerLabel = 'Cloud';
+      let cardTitle = 'Noch nicht verbunden';
+      let cardDetail = 'Gib euren Familien-PIN ein, um gemeinsame Rezepte aus Cloudflare D1 zu laden und eigene mit der Familie zu teilen.';
+
+      if (cloudSyncInFlight) {
+        dotClass = 'bg-sage animate-pulse';
+        heroText = 'Synchronisiere mit Familien-Cloud…';
+        headerLabel = 'Sync…';
+        cardTitle = 'Synchronisierung läuft…';
+        cardDetail = cloudStatusMessage || 'Daten werden mit eurer Cloudflare-D1-Datenbank abgeglichen.';
+      } else if (cloudState === 'connected') {
+        const when = formatRelativeTime(cloudMeta.lastSyncAt);
+        const cloudNum = cloudMeta.lastCloudCount !== null ? cloudMeta.lastCloudCount : recipes.length;
+        if (pendingCount > 0) {
+          dotClass = 'bg-amber-500';
+          heroText = `Familien-Cloud · ${pendingCount} offene ${pendingCount === 1 ? 'Änderung' : 'Änderungen'}`;
+          headerLabel = `${pendingCount} offen`;
+          cardTitle = `Verbunden (${pendingCount} noch nicht hochgeladen)`;
+          cardDetail = `Einige Änderungen wurden zuletzt lokal gespeichert. Tippe auf «Jetzt aktualisieren», um sie mit der Familie zu teilen.`;
+        } else if (localOnlyCount > 0) {
+          dotClass = 'bg-amber-500';
+          heroText = `Familien-Cloud · ${localOnlyCount} ${localOnlyCount === 1 ? 'Rezept' : 'Rezepte'} nur lokal`;
+          headerLabel = 'Cloud';
+          cardTitle = cloudNum === 0 ? 'Cloud verbunden – Datenbank noch leer' : `Verbunden · ${localOnlyCount} lokale zum Hochladen`;
+          cardDetail = cloudNum === 0
+            ? `Lade jetzt einmalig eure ${localOnlyCount} Rezepte in die gemeinsame Cloud hoch – danach sehen alle Familienmitglieder denselben Stand.`
+            : `${localOnlyCount} ${localOnlyCount === 1 ? 'Rezept ist' : 'Rezepte sind'} aktuell nur auf diesem Gerät gespeichert.${when ? ` Letzter Abgleich: ${when}.` : ''}`;
+        } else {
+          dotClass = 'bg-emerald-600';
+          heroText = `Familien-Cloud aktiv · ${cloudNum} Rezepte synchronisiert${when ? ` (${when})` : ''}`;
+          headerLabel = 'Cloud ✓';
+          cardTitle = 'Synchronisiert mit der Familie';
+          cardDetail = `Alle ${cloudNum} Rezepte sind auf dem neuesten Stand${when ? ` (zuletzt: ${when})` : ''}.`;
+        }
+      } else if (cloudState === 'pin-required') {
+        dotClass = 'bg-terracotta';
+        heroText = 'Familien-Cloud · PIN eingeben';
+        headerLabel = 'PIN';
+        cardTitle = 'Familien-PIN erforderlich';
+        cardDetail = cloudStatusMessage || 'Bitte gib unten euren Familien-PIN ein, um die gemeinsamen Rezepte freizuschalten.';
+      } else if (cloudState === 'needs-worker-update') {
+        dotClass = 'bg-terracotta';
+        heroText = 'Familien-Cloud · Worker-Skript aktualisieren';
+        headerLabel = 'Setup';
+        cardTitle = 'Neues Worker-Skript nötig';
+        cardDetail = 'Dein Worker läuft bereits, kennt aber die neuen D1-Befehle noch nicht. Füge das aktualisierte worker.js aus der Anleitung ein und klicke auf Deploy.';
+      } else if (cloudState === 'needs-d1-binding') {
+        dotClass = 'bg-terracotta';
+        heroText = 'Familien-Cloud · D1-Binding DB fehlt';
+        headerLabel = 'Setup';
+        cardTitle = 'D1-Datenbank noch nicht verknüpft';
+        cardDetail = 'Füge in Cloudflare bei deinem Worker unter Bindings die D1-Datenbank mit dem Variablennamen «DB» hinzu.';
+      } else if (cloudState === 'error') {
+        dotClass = 'bg-red-600';
+        heroText = 'Familien-Cloud · Offline / Fehler';
+        headerLabel = 'Offline';
+        cardTitle = 'Verbindung fehlgeschlagen';
+        cardDetail = cloudStatusMessage || 'Es wird mit dem lokalen Zwischenspeicher weitergearbeitet.';
+      } else if (!isValidWorkerUrl(effectiveUrl)) {
+        dotClass = 'bg-muted/60';
+        heroText = 'Familien-Cloud einrichten (Worker-URL fehlt)';
+        cardDetail = 'Trage unten die Adresse deines Cloudflare Workers und euren Familien-PIN ein.';
+      }
+
+      document.querySelectorAll('[data-cloud-dot]').forEach(el => {
+        el.className = el.className.replace(/\bbg-(?:muted\/60|sage|emerald-600|amber-500|terracotta|red-600|animate-pulse)\b/g, '').replace(/\banimate-pulse\b/g, '').trim();
+        el.className += ` ${dotClass}`;
+      });
+      document.querySelectorAll('[data-cloud-hero-text]').forEach(el => {
+        el.textContent = heroText;
+      });
+      document.querySelectorAll('[data-cloud-header-label]').forEach(el => {
+        el.textContent = headerLabel;
+      });
+
+      const refreshHeroBtn = document.getElementById('cloud-hero-refresh-btn');
+      if (refreshHeroBtn) {
+        refreshHeroBtn.classList.toggle('hidden', cloudState !== 'connected');
+      }
+      const uploadHeroBtn = document.getElementById('cloud-hero-upload-btn');
+      if (uploadHeroBtn) {
+        const showHeroUpload = cloudState === 'connected' && localOnlyCount > 0;
+        uploadHeroBtn.classList.toggle('hidden', !showHeroUpload);
+        if (showHeroUpload) {
+          uploadHeroBtn.textContent = `↑ ${localOnlyCount} in Cloud hochladen`;
+        }
+      }
+
+      // Modal-Elemente aktualisieren
+      const statusTitle = document.getElementById('cloud-status-title');
+      const statusDetail = document.getElementById('cloud-status-detail');
+      const countLocal = document.getElementById('cloud-count-local');
+      const countRemote = document.getElementById('cloud-count-remote');
+      const countUnsynced = document.getElementById('cloud-count-unsynced');
+      const actionsRow = document.getElementById('cloud-sync-actions');
+      const refreshBtn = document.getElementById('cloud-refresh-btn');
+      const uploadBtn = document.getElementById('cloud-upload-local-btn');
+      const connectBtn = document.getElementById('cloud-connect-btn');
+      const feedbackBox = document.getElementById('cloud-feedback-box');
+      const urlInput = document.getElementById('cloud-worker-url-input');
+      const pinInput = document.getElementById('cloud-family-pin-input');
+      const defaultHint = document.getElementById('cloud-default-url-hint');
+
+      if (statusTitle) statusTitle.textContent = cardTitle;
+      if (statusDetail) statusDetail.textContent = cardDetail;
+      if (countLocal) countLocal.textContent = String(recipes.length);
+      if (countRemote) countRemote.textContent = cloudMeta.lastCloudCount !== null ? String(cloudMeta.lastCloudCount) : '–';
+      if (countUnsynced) countUnsynced.textContent = String(cloudMeta.lastCloudCount !== null ? localOnlyCount : recipes.length);
+
+      if (actionsRow) {
+        const showActions = (cloudState === 'connected');
+        actionsRow.classList.toggle('hidden', !showActions);
+        actionsRow.classList.toggle('flex', showActions);
+      }
+      if (refreshBtn) refreshBtn.disabled = cloudSyncInFlight;
+      if (uploadBtn) {
+        uploadBtn.disabled = cloudSyncInFlight || (localOnlyCount === 0 && pendingCount === 0);
+        if (localOnlyCount > 0) {
+          uploadBtn.textContent = `↑ ${localOnlyCount} ${localOnlyCount === 1 ? 'lokales' : 'lokale'} hochladen`;
+        } else if (pendingCount > 0) {
+          uploadBtn.textContent = `↑ ${pendingCount} offene senden`;
+        } else {
+          uploadBtn.textContent = '✓ Alle in der Cloud';
+        }
+      }
+      if (connectBtn) {
+        connectBtn.disabled = cloudSyncInFlight;
+        connectBtn.textContent = cloudSyncInFlight ? 'Verbinde…' : 'Verbinden & synchronisieren';
+      }
+
+      if (feedbackBox) {
+        if (cloudFeedback && cloudFeedback.message) {
+          feedbackBox.textContent = cloudFeedback.message;
+          if (cloudFeedback.type === 'ok') {
+            feedbackBox.className = 'rounded-xl px-4 py-3 text-xs leading-relaxed bg-sage-soft border border-sage/25 text-sage-dark';
+          } else if (cloudFeedback.type === 'warn') {
+            feedbackBox.className = 'rounded-xl px-4 py-3 text-xs leading-relaxed bg-terracotta-soft border border-terracotta/30 text-terracotta-dark';
+          } else {
+            feedbackBox.className = 'rounded-xl px-4 py-3 text-xs leading-relaxed bg-red-50 border border-red-200 text-red-800';
+          }
+        } else {
+          feedbackBox.className = 'hidden';
+          feedbackBox.textContent = '';
+        }
+      }
+
+      if (urlInput && document.activeElement !== urlInput) {
+        urlInput.value = scanConfig.workerUrl || '';
+        urlInput.placeholder = hasDefault
+          ? `${DEFAULT_SCAN_WORKER_URL} (Standard aktiv)`
+          : 'https://sueess-ki-proxy.dein-name.workers.dev';
+      }
+      if (pinInput && document.activeElement !== pinInput) {
+        pinInput.value = scanConfig.familyPin || '';
+      }
+      if (defaultHint) {
+        if (hasDefault) {
+          defaultHint.textContent = `Worker-Adresse bereits voreingestellt: ${DEFAULT_SCAN_WORKER_URL} – es reicht, einmalig euren Familien-PIN einzugeben.`;
+          defaultHint.classList.remove('hidden');
+        } else {
+          defaultHint.classList.add('hidden');
+        }
+      }
+    }
+
+    function openCloudModal() {
+      const modal = document.getElementById('cloud-modal');
+      if (!modal) return;
+      cloudFeedback = null;
+      updateCloudUI();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCloudModal() {
+      const modal = document.getElementById('cloud-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleCloudPinVisibility() {
+      const pinInput = document.getElementById('cloud-family-pin-input');
+      const btn = document.getElementById('cloud-pin-toggle-btn');
+      if (!pinInput || !btn) return;
+      const isHidden = pinInput.type === 'password';
+      pinInput.type = isHidden ? 'text' : 'password';
+      btn.textContent = isHidden ? 'Verbergen' : 'Zeigen';
+    }
+
+    async function probeCloudCapabilities() {
+      const workerUrl = getEffectiveWorkerUrl();
+      if (!isValidWorkerUrl(workerUrl)) return;
+      try {
+        const resp = await fetch(workerUrl, { method: 'GET' });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data || !data.ok) return;
+        if (data.cloudSync !== true) {
+          cloudState = data.d1Bound === false ? 'needs-d1-binding' : 'needs-worker-update';
+          updateCloudUI();
+        } else if (data.pinRequired === false) {
+          syncWithCloud({ silent: true });
+        } else {
+          cloudState = 'pin-required';
+          updateCloudUI();
+        }
+      } catch {
+        // Still im Offline-/Lokalmodus bleiben
+      }
+    }
+
+    async function connectCloudFromModal() {
+      const urlInput = document.getElementById('cloud-worker-url-input');
+      const pinInput = document.getElementById('cloud-family-pin-input');
+      const rawUrl = urlInput ? normalizeWorkerUrlInput(urlInput.value) : '';
+      const rawPin = pinInput ? pinInput.value.trim() : '';
+
+      if (rawUrl && !isValidWorkerUrl(rawUrl)) {
+        setCloudFeedback('Bitte gib eine gültige https://-Adresse für deinen Cloudflare Worker ein.', 'error');
+        if (urlInput) urlInput.focus();
+        return;
+      }
+
+      scanConfig = { workerUrl: rawUrl, familyPin: rawPin };
+      saveScanConfig();
+      updateScanStatusUI();
+
+      if (!isValidWorkerUrl(getEffectiveWorkerUrl())) {
+        setCloudFeedback('Bitte trage zuerst die Adresse deines Cloudflare Workers ein.', 'error');
+        return;
+      }
+
+      cloudFeedback = null;
+      await syncWithCloud({ silent: false, fromModal: true });
+    }
+
+    async function flushPendingCloudChanges(workerUrl) {
+      let ok = true;
+
+      // 1. Ausstehende Löschungen zuerst senden
+      const delIds = [...cloudMeta.pendingDeletes];
+      for (const id of delIds) {
+        try {
+          const resp = await fetch(`${workerUrl}/api/recipes/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: buildCloudHeaders(false)
+          });
+          if (resp.ok) {
+            clearPendingDelete(id);
+            cloudMeta.knownCloudIds = cloudMeta.knownCloudIds.filter(x => x !== id);
+            saveCloudMeta();
+          } else {
+            ok = false;
+            if (resp.status === 401 || resp.status === 503) return { ok: false, status: resp.status };
+          }
+        } catch {
+          return { ok: false, status: 0 };
+        }
+      }
+
+      // 2. Ausstehende Änderungen/Neueinträge senden
+      const upIds = [...cloudMeta.pendingUpserts];
+      for (const id of upIds) {
+        const rec = recipes.find(r => r.id === id);
+        if (!rec) {
+          clearPendingUpsert(id);
+          continue;
+        }
+        try {
+          const safeImg = await ensureCloudSafeImage(rec.image);
+          const payload = stripLocalFavorite({ ...rec, image: safeImg });
+          const resp = await fetch(`${workerUrl}/api/recipes`, {
+            method: 'POST',
+            headers: buildCloudHeaders(true),
+            body: JSON.stringify({ recipe: payload })
+          });
+          if (resp.ok) {
+            clearPendingUpsert(id);
+            if (!cloudMeta.knownCloudIds.includes(id)) {
+              cloudMeta.knownCloudIds.push(id);
+              saveCloudMeta();
+            }
+          } else {
+            ok = false;
+            if (resp.status === 401 || resp.status === 503) return { ok: false, status: resp.status };
+          }
+        } catch {
+          return { ok: false, status: 0 };
+        }
+      }
+
+      return { ok, status: 200 };
+    }
+
+    function mergeCloudRecipes(cloudRecipes, deletedIds) {
+      const deletedSet = new Set(Array.isArray(deletedIds) ? deletedIds.map(String) : []);
+      const pendingUpsertSet = new Set(cloudMeta.pendingUpserts || []);
+      const pendingDeleteSet = new Set(cloudMeta.pendingDeletes || []);
+
+      const cleanCloud = cloudRecipes.map(r => normalizeRecipe({ ...r, favorite: false }));
+      const cloudById = new Map(cleanCloud.map(r => [r.id, r]));
+      const localById = new Map(recipes.map(r => [r.id, r]));
+
+      // Neue Rezepte aus der Cloud ganz oben einreihen
+      const newFromCloud = cleanCloud.filter(c => !localById.has(c.id) && !pendingDeleteSet.has(c.id));
+      const keptLocal = [];
+      let updatedCount = 0;
+      let removedCount = 0;
+
+      recipes.forEach(loc => {
+        if (pendingDeleteSet.has(loc.id)) return;
+        if (deletedSet.has(loc.id) && !pendingUpsertSet.has(loc.id)) {
+          removedCount++;
+          return;
+        }
+        if (cloudById.has(loc.id)) {
+          if (pendingUpsertSet.has(loc.id)) {
+            keptLocal.push(loc);
+          } else {
+            const remote = cloudById.get(loc.id);
+            if ((remote.updatedAt || 0) !== (loc.updatedAt || 0) || remote.title !== loc.title || remote.notes !== loc.notes) {
+              updatedCount++;
+            }
+            keptLocal.push(normalizeRecipe({ ...remote, favorite: Boolean(loc.favorite) }));
+          }
+        } else {
+          // Rezept existiert nur lokal (noch nicht in Cloud hochgeladen oder offline erfasst)
+          keptLocal.push(loc);
+        }
+      });
+
+      recipes = [...newFromCloud, ...keptLocal];
+      cloudMeta.knownCloudIds = cleanCloud.map(r => r.id);
+      cloudMeta.lastCloudCount = cleanCloud.length;
+      cloudMeta.lastSyncAt = Date.now();
+      saveCloudMeta();
+      saveRecipes(false);
+
+      return { added: newFromCloud.length, updated: updatedCount, removed: removedCount };
+    }
+
+    async function syncWithCloud(options = {}) {
+      const { silent = false, skipFlush = false, fromModal = false } = options;
+      if (cloudSyncInFlight) return false;
+
+      const workerUrl = getEffectiveWorkerUrl();
+      if (!isValidWorkerUrl(workerUrl)) {
+        cloudState = 'idle';
+        cloudStatusMessage = 'Keine gültige Worker-Adresse hinterlegt.';
+        updateCloudUI();
+        return false;
+      }
+
+      cloudSyncInFlight = true;
+      cloudStatusMessage = 'Prüfe Verbindung zur Familien-Cloud…';
+      updateCloudUI();
+
+      try {
+        // 1. Health-Check, um altes worker.js oder fehlendes D1-Binding sofort klar zu erkennen
+        const healthResp = await fetch(workerUrl, { method: 'GET' });
+        const health = await healthResp.json().catch(() => ({}));
+        if (!healthResp.ok || !health || !health.ok) {
+          cloudState = 'error';
+          cloudStatusMessage = `Worker antwortet unerwartet (Status ${healthResp.status}).`;
+          if (!silent) showToast(cloudStatusMessage, true);
+          if (fromModal) setCloudFeedback(cloudStatusMessage, 'error');
+          return false;
+        }
+        if (health.cloudSync !== true) {
+          if (health.d1Bound === false) {
+            cloudState = 'needs-d1-binding';
+            cloudStatusMessage = 'D1-Binding mit Namen «DB» fehlt im Cloudflare Worker.';
+          } else {
+            cloudState = 'needs-worker-update';
+            cloudStatusMessage = 'Bitte aktualisiere worker.js im Cloudflare Worker (siehe Anleitung Teil 4).';
+          }
+          if (!silent) showToast(cloudStatusMessage, true);
+          if (fromModal) setCloudFeedback(cloudStatusMessage, 'warn');
+          return false;
+        }
+
+        // 2. Falls offline Änderungen warten, zuerst hochladen
+        if (!skipFlush && (cloudMeta.pendingUpserts.length > 0 || cloudMeta.pendingDeletes.length > 0)) {
+          cloudStatusMessage = 'Sende ausstehende Änderungen…';
+          updateCloudUI();
+          const flushRes = await flushPendingCloudChanges(workerUrl);
+          if (!flushRes.ok && flushRes.status === 401) {
+            cloudState = 'pin-required';
+            cloudStatusMessage = 'Der Familien-PIN fehlt oder ist falsch.';
+            if (!silent) showToast(cloudStatusMessage, true);
+            if (fromModal) setCloudFeedback(cloudStatusMessage, 'error');
+            return false;
+          }
+        }
+
+        // 3. Alle Rezepte aus Cloudflare D1 abrufen
+        cloudStatusMessage = 'Lade gemeinsame Rezepte…';
+        updateCloudUI();
+        const resp = await fetch(`${workerUrl}/api/recipes`, {
+          method: 'GET',
+          headers: buildCloudHeaders(false)
+        });
+        const data = await resp.json().catch(() => ({}));
+
+        if (resp.status === 401) {
+          cloudState = 'pin-required';
+          cloudStatusMessage = data?.error || 'Der Familien-PIN fehlt oder ist falsch.';
+          if (!silent) showToast(cloudStatusMessage, true);
+          if (fromModal) setCloudFeedback(cloudStatusMessage, 'error');
+          return false;
+        }
+        if (resp.status === 503) {
+          cloudState = 'needs-d1-binding';
+          cloudStatusMessage = data?.error || 'D1-Binding «DB» fehlt im Worker.';
+          if (!silent) showToast(cloudStatusMessage, true);
+          if (fromModal) setCloudFeedback(cloudStatusMessage, 'warn');
+          return false;
+        }
+        if (!resp.ok || !data || !data.ok || !Array.isArray(data.recipes)) {
+          cloudState = 'error';
+          cloudStatusMessage = data?.error || `Fehler beim Laden aus der Cloud (Status ${resp.status}).`;
+          if (!silent) showToast(cloudStatusMessage, true);
+          if (fromModal) setCloudFeedback(cloudStatusMessage, 'error');
+          return false;
+        }
+
+        const stats = mergeCloudRecipes(data.recipes, data.deletedIds || []);
+        cloudState = 'connected';
+        cloudStatusMessage = '';
+
+        // Oberfläche aktualisieren (ohne gerade getippte Notizen zu überschreiben)
+        renderCategoryPills();
+        renderDietFilterPills();
+        renderPopularTagPills();
+        updateFavoriteCountBadge();
+        if (viewMode === 'recipes') {
+          renderRecipeGrid();
+        } else if (viewMode === 'detail' && currentRecipeId) {
+          const activeEl = document.activeElement;
+          const stillExists = recipes.some(r => r.id === currentRecipeId);
+          if (!stillExists) {
+            showRecipesList();
+            if (!silent) showToast('Das geöffnete Rezept wurde von einem Familienmitglied gelöscht.');
+          } else if (!activeEl || activeEl.id !== 'detail-note-textarea') {
+            renderDetailView();
+          }
+        }
+
+        const localOnlyCount = getLocalOnlyRecipes().length;
+        if (!silent) {
+          if (data.recipes.length === 0 && localOnlyCount > 0) {
+            showToast(`Cloud verbunden! Tippe jetzt auf «${localOnlyCount} lokale hochladen».`);
+            if (fromModal) setCloudFeedback(`Verbunden! Die Datenbank ist noch leer – klicke oben auf «↑ ${localOnlyCount} lokale hochladen», um alle Rezepte einmalig für die Familie einzuspielen.`, 'ok');
+          } else if (stats.added || stats.removed) {
+            showToast(`Synchronisiert: ${stats.added} neu, ${stats.removed} entfernt.`);
+            if (fromModal) setCloudFeedback(`✓ Verbunden und synchronisiert (${data.recipes.length} Rezepte in der Cloud).`, 'ok');
+          } else {
+            showToast(`Familien-Cloud ist aktuell (${data.recipes.length} Rezepte).`);
+            if (fromModal) setCloudFeedback(`✓ Verbunden und auf dem neuesten Stand (${data.recipes.length} Rezepte in der Cloud).`, 'ok');
+          }
+        }
+        return true;
+      } catch {
+        cloudState = 'error';
+        cloudStatusMessage = 'Cloudflare Worker nicht erreichbar (Internet oder ALLOWED_ORIGIN prüfen).';
+        if (!silent) showToast(cloudStatusMessage, true);
+        if (fromModal) setCloudFeedback(cloudStatusMessage, 'error');
+        return false;
+      } finally {
+        cloudSyncInFlight = false;
+        updateCloudUI();
+      }
+    }
+
+    async function uploadRecipesInChunks(list, mode = 'insertIfMissing', onProgress = null) {
+      const workerUrl = getEffectiveWorkerUrl();
+      if (!isValidWorkerUrl(workerUrl)) {
+        return { ok: false, error: 'Keine gültige Worker-Adresse hinterlegt.' };
+      }
+
+      // Chunks so zuschneiden, dass kein Paket das Request-Limit sprengt
+      const chunks = [];
+      let current = [];
+      let currentSize = 0;
+      for (const rawRec of list) {
+        const safeImg = await ensureCloudSafeImage(rawRec.image);
+        const item = stripLocalFavorite({ ...rawRec, image: safeImg });
+        const itemSize = JSON.stringify(item).length;
+        if (current.length > 0 && (current.length >= 15 || currentSize + itemSize > 1_800_000)) {
+          chunks.push(current);
+          current = [];
+          currentSize = 0;
+        }
+        current.push(item);
+        currentSize += itemSize;
+      }
+      if (current.length > 0) chunks.push(current);
+
+      let sent = 0;
+      let changedTotal = 0;
+      for (const chunk of chunks) {
+        const resp = await fetch(`${workerUrl}/api/recipes/bulk`, {
+          method: 'POST',
+          headers: buildCloudHeaders(true),
+          body: JSON.stringify({ mode, recipes: chunk })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data || !data.ok) {
+          return {
+            ok: false,
+            status: resp.status,
+            sent,
+            changed: changedTotal,
+            error: data?.error || `Upload-Fehler (Status ${resp.status}).`
+          };
+        }
+        sent += chunk.length;
+        changedTotal += Number(data.changed) || 0;
+        chunk.forEach(item => {
+          clearPendingUpsert(item.id);
+          if (!cloudMeta.knownCloudIds.includes(item.id)) {
+            cloudMeta.knownCloudIds.push(item.id);
+          }
+        });
+        saveCloudMeta();
+        if (onProgress) onProgress(sent, list.length);
+      }
+
+      return { ok: true, sent, changed: changedTotal };
+    }
+
+    async function uploadLocalRecipesToCloud() {
+      if (cloudSyncInFlight) return;
+      const workerUrl = getEffectiveWorkerUrl();
+      if (!isValidWorkerUrl(workerUrl)) {
+        setCloudFeedback('Bitte zuerst die Worker-Adresse prüfen.', 'error');
+        return;
+      }
+
+      cloudSyncInFlight = true;
+      updateCloudUI();
+
+      try {
+        // Zuerst eventuelle Offline-Änderungen mit mode: upsert nachsenden
+        if (cloudMeta.pendingUpserts.length > 0 || cloudMeta.pendingDeletes.length > 0) {
+          cloudStatusMessage = 'Sende offene Änderungen…';
+          updateCloudUI();
+          await flushPendingCloudChanges(workerUrl);
+        }
+
+        const localOnly = getLocalOnlyRecipes();
+        if (localOnly.length === 0) {
+          setCloudFeedback('Alle lokalen Rezepte sind bereits in der Familien-Cloud gespeichert.', 'ok');
+          return;
+        }
+
+        cloudStatusMessage = `Lade hoch… 0 / ${localOnly.length}`;
+        updateCloudUI();
+
+        const res = await uploadRecipesInChunks(localOnly, 'insertIfMissing', (done, total) => {
+          cloudStatusMessage = `Lade hoch… ${done} / ${total}`;
+          updateCloudUI();
+        });
+
+        if (!res.ok) {
+          if (res.status === 401) cloudState = 'pin-required';
+          setCloudFeedback(res.error || 'Upload fehlgeschlagen.', 'error');
+          showToast(res.error || 'Upload fehlgeschlagen.', true);
+          return;
+        }
+
+        const skipped = Math.max(0, res.sent - res.changed);
+        const msg = skipped > 0
+          ? `${res.changed} neue Rezepte hochgeladen (${skipped} waren bereits in der Cloud).`
+          : `${res.changed} Rezepte erfolgreich in die Familien-Cloud hochgeladen!`;
+
+        showToast(msg);
+        setCloudFeedback(`✓ ${msg}`, 'ok');
+      } catch {
+        setCloudFeedback('Upload fehlgeschlagen – prüfe deine Internetverbindung.', 'error');
+        showToast('Upload fehlgeschlagen.', true);
+      } finally {
+        cloudSyncInFlight = false;
+        updateCloudUI();
+      }
+
+      // Direkt danach sauber neu abgleichen, damit Zähler & gelöschte IDs exakt stimmen
+      await syncWithCloud({ silent: true, skipFlush: true });
+    }
+
+    async function pushSingleRecipeToCloud(rec, successMessage) {
+      const workerUrl = getEffectiveWorkerUrl();
+      if (!isValidWorkerUrl(workerUrl)) {
+        showToast(successMessage);
+        return;
+      }
+
+      // Wenn Cloud noch nie verbunden wurde (z. B. kein PIN gesetzt), nicht mit Fehler stören
+      if (cloudState !== 'connected' && !scanConfig.familyPin) {
+        showToast(successMessage);
+        return;
+      }
+
+      markPendingUpsert(rec.id);
+      updateCloudUI();
+
+      try {
+        const safeImg = await ensureCloudSafeImage(rec.image);
+        const resp = await fetch(`${workerUrl}/api/recipes`, {
+          method: 'POST',
+          headers: buildCloudHeaders(true),
+          body: JSON.stringify({ recipe: stripLocalFavorite({ ...rec, image: safeImg }) })
+        });
+        const data = await resp.json().catch(() => ({}));
+
+        if (resp.ok && data && data.ok) {
+          clearPendingUpsert(rec.id);
+          if (data.recipe && Number(data.recipe.updatedAt)) {
+            const idx = recipes.findIndex(r => r.id === rec.id);
+            if (idx >= 0) {
+              recipes[idx].updatedAt = Number(data.recipe.updatedAt);
+              saveRecipes(false);
+            }
+          }
+          if (!cloudMeta.knownCloudIds.includes(rec.id)) {
+            cloudMeta.knownCloudIds.push(rec.id);
+            cloudMeta.lastCloudCount = cloudMeta.knownCloudIds.length;
+          }
+          cloudMeta.lastSyncAt = Date.now();
+          cloudState = 'connected';
+          saveCloudMeta();
+          updateCloudUI();
+          showToast(`${successMessage.replace(/\.$/, '')} & mit der Familie geteilt.`);
+        } else if (resp.status === 401) {
+          cloudState = 'pin-required';
+          updateCloudUI();
+          showToast('Lokal gespeichert – bitte in der Familien-Cloud den PIN prüfen.', true);
+        } else if (resp.status === 413) {
+          // Bild zu gross für D1: nicht endlos erneut versuchen
+          clearPendingUpsert(rec.id);
+          updateCloudUI();
+          showToast(data?.error || 'Lokal gespeichert – Foto ist zu gross für die Cloud.', true);
+        } else {
+          updateCloudUI();
+          showToast('Lokal gespeichert – Cloud-Upload folgt beim nächsten Abgleich.', true);
+        }
+      } catch {
+        cloudState = 'error';
+        cloudStatusMessage = 'Offline – ausstehende Änderungen werden später gesendet.';
+        updateCloudUI();
+        showToast('Lokal gespeichert – Upload erfolgt automatisch, sobald du wieder online bist.');
+      }
+    }
+
+    async function pushDeleteToCloud(id) {
+      const workerUrl = getEffectiveWorkerUrl();
+      if (!isValidWorkerUrl(workerUrl) || (cloudState !== 'connected' && !scanConfig.familyPin)) {
+        showToast('Rezept lokal gelöscht.');
+        return;
+      }
+
+      markPendingDelete(id);
+      updateCloudUI();
+
+      try {
+        const resp = await fetch(`${workerUrl}/api/recipes/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: buildCloudHeaders(false)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data && data.ok) {
+          clearPendingDelete(id);
+          cloudMeta.knownCloudIds = cloudMeta.knownCloudIds.filter(x => x !== id);
+          if (cloudMeta.lastCloudCount !== null) {
+            cloudMeta.lastCloudCount = Math.max(0, cloudMeta.knownCloudIds.length);
+          }
+          cloudMeta.lastSyncAt = Date.now();
+          saveCloudMeta();
+          updateCloudUI();
+          showToast('Rezept für die ganze Familie gelöscht.');
+        } else if (resp.status === 401) {
+          cloudState = 'pin-required';
+          updateCloudUI();
+          showToast('Lokal gelöscht – bitte Familien-PIN prüfen, um es auch in der Cloud zu entfernen.', true);
+        } else {
+          updateCloudUI();
+          showToast('Lokal gelöscht – Cloud-Löschung erfolgt beim nächsten Abgleich.');
+        }
+      } catch {
+        cloudState = 'error';
+        updateCloudUI();
+        showToast('Lokal gelöscht – Cloud-Löschung erfolgt automatisch, sobald du wieder online bist.');
+      }
+    }
+
     // =========================================================================
     // 4. ANSICHTEN & NAVIGATION
     // =========================================================================
@@ -2999,6 +4132,7 @@
       renderDietFilterPills();
       renderPopularTagPills();
       updateFavoriteCountBadge();
+      updateCloudUI();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -3121,7 +4255,6 @@
     function selectCategory(category) {
       clearSearchFieldOnly();
       selectedCategory = category || 'Alle';
-      // Entgegenstehende Filter zurücksetzen, damit exakt alle Rezepte der Kategorie erscheinen
       selectedDiet = '';
       selectedTag = '';
       favoritesOnly = false;
@@ -3139,7 +4272,6 @@
       const hadSearch = clearSearchFieldOnly();
       selectedTag = '';
       favoritesOnly = false;
-      // Wenn Text im Suchfeld stand, den angeklickten Schnellfilter aktivieren statt abwählen
       if (selectedDiet === dietId && !hadSearch) {
         selectedDiet = '';
       } else {
@@ -3396,9 +4528,10 @@
       grid.innerHTML = filtered.map(rec => {
         const duration = formatDuration(rec.prepTime);
         const visibleTags = (rec.tags || []).slice(0, 3);
-        const thumb = rec.image
+        const safeImg = sanitizeImageSrc(rec.image);
+        const thumb = safeImg
           ? `<div class="aspect-[16/10] w-full bg-sand overflow-hidden border-b border-charcoal/10">
-               <img src="${escapeHtml(rec.image)}" alt="${escapeHtml(rec.title)}" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300" loading="lazy">
+               <img src="${escapeHtml(safeImg)}" alt="${escapeHtml(rec.title)}" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300" loading="lazy">
              </div>`
           : `<div class="h-2 w-full bg-gradient-to-r from-terracotta/70 via-terracotta-soft to-sage/55"></div>`;
 
@@ -3544,6 +4677,7 @@
       const baseServings = Math.max(1, Number(rec.servings) || 4);
       const scaleFactor = currentServings / baseServings;
       const duration = formatDuration(rec.prepTime);
+      const safeImg = sanitizeImageSrc(rec.image);
 
       container.className = cookingMode ? 'mt-5 sm:mt-7 cooking-mode-active' : 'mt-5 sm:mt-7';
 
@@ -3652,9 +4786,9 @@
                 ` : ''}
               </div>
 
-              ${rec.image ? `
+              ${safeImg ? `
                 <button type="button" onclick="openLightbox('${escapeHtml(rec.id)}')" class="group relative w-full md:w-64 aspect-[4/3] rounded-2xl overflow-hidden border border-charcoal/10 bg-sand shrink-0 text-left" title="Zum Vergrössern klicken">
-                  <img src="${escapeHtml(rec.image)}" alt="${escapeHtml(rec.title)}" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300">
+                  <img src="${escapeHtml(safeImg)}" alt="${escapeHtml(rec.title)}" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300">
                   <span class="no-print absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-charcoal/75 text-white text-[11px] font-medium">Vergrössern</span>
                 </button>
               ` : ''}
@@ -3722,7 +4856,7 @@
       } else if (viewMode === 'recipes') {
         renderRecipeGrid();
       }
-      showToast(rec.favorite ? 'Zu Favoriten hinzugefügt.' : 'Aus Favoriten entfernt.');
+      showToast(rec.favorite ? 'Zu Favoriten hinzugefügt (privat).' : 'Aus Favoriten entfernt.');
     }
 
     function adjustServings(delta) {
@@ -3760,8 +4894,9 @@
       const ta = document.getElementById('detail-note-textarea');
       if (!rec || !ta) return;
       rec.notes = ta.value.trim();
+      rec.updatedAt = Date.now();
       saveRecipes(true);
-      showToast('Notiz gespeichert.');
+      pushSingleRecipeToCloud(rec, 'Notiz gespeichert.');
     }
 
     function printRecipe() {
@@ -4326,7 +5461,8 @@
         ingredients,
         steps,
         notes: notesEl ? notesEl.value.trim() : '',
-        image: manualImageDataUrl || ''
+        image: manualImageDataUrl || '',
+        updatedAt: Date.now()
       };
 
       if (existingIdx >= 0) {
@@ -4342,7 +5478,7 @@
       renderPopularTagPills();
       updateFavoriteCountBadge();
       openDetailView(recipeData.id);
-      showToast(existingIdx >= 0 ? 'Rezept aktualisiert.' : 'Neues Rezept gespeichert.');
+      pushSingleRecipeToCloud(recipeData, existingIdx >= 0 ? 'Rezept aktualisiert.' : 'Neues Rezept gespeichert.');
     }
 
     async function handleManualImageUpload(event) {
@@ -4361,8 +5497,9 @@
       const wrap = document.getElementById('form-image-preview-wrap');
       const img = document.getElementById('form-image-preview');
       if (!wrap || !img) return;
-      if (manualImageDataUrl) {
-        img.src = manualImageDataUrl;
+      const safe = sanitizeImageSrc(manualImageDataUrl);
+      if (safe) {
+        img.src = safe;
         wrap.classList.remove('hidden');
       } else {
         img.src = '';
@@ -4376,7 +5513,7 @@
     }
 
     // =========================================================================
-    // 10b. FOTO-SCAN (KI via Cloudflare Worker – Variante B)
+    // 10b. FOTO-SCAN (KI via Cloudflare Worker)
     // =========================================================================
     function updateScanStatusUI() {
       const pill = document.getElementById('scan-status-pill');
@@ -4438,7 +5575,7 @@
       if (testRes) testRes.classList.add('hidden');
       clearScanError();
 
-      const rawUrl = urlInput ? urlInput.value.trim().replace(/\/+$/, '') : '';
+      const rawUrl = urlInput ? normalizeWorkerUrlInput(urlInput.value) : '';
       const rawPin = pinInput ? pinInput.value.trim() : '';
 
       if (rawUrl && !isValidWorkerUrl(rawUrl)) {
@@ -4450,11 +5587,13 @@
       scanConfig = { workerUrl: rawUrl, familyPin: rawPin };
       const saved = saveScanConfig();
       updateScanStatusUI();
+      updateCloudUI();
 
       if (isValidWorkerUrl(getEffectiveWorkerUrl())) {
         const panel = document.getElementById('scan-settings-panel');
         if (panel) panel.open = false;
-        showToast(saved ? 'KI-Verbindung lokal gespeichert.' : 'KI-Verbindung für diese Sitzung übernommen.');
+        showToast(saved ? 'Verbindung gespeichert.' : 'Verbindung für diese Sitzung übernommen.');
+        if (rawPin) syncWithCloud({ silent: true });
       } else {
         showScanTestResult('Bitte trage noch deine Cloudflare-Worker-Adresse ein.', true);
       }
@@ -4463,15 +5602,23 @@
     function resetScanConfig() {
       scanConfig = { workerUrl: '', familyPin: '' };
       saveScanConfig();
+      cloudState = 'idle';
+      cloudStatusMessage = '';
+      cloudFeedback = null;
       const urlInput = document.getElementById('scan-worker-url-input');
       const pinInput = document.getElementById('scan-family-pin-input');
       if (urlInput) urlInput.value = '';
       if (pinInput) pinInput.value = '';
+      const cloudUrlInput = document.getElementById('cloud-worker-url-input');
+      const cloudPinInput = document.getElementById('cloud-family-pin-input');
+      if (cloudUrlInput) cloudUrlInput.value = '';
+      if (cloudPinInput) cloudPinInput.value = '';
       const testRes = document.getElementById('scan-test-result');
       if (testRes) testRes.classList.add('hidden');
       clearScanError();
       updateScanStatusUI();
-      showToast('Lokale KI-Verbindung zurückgesetzt.');
+      updateCloudUI();
+      showToast('Lokale Verbindung zurückgesetzt (Cloud-Rezepte bleiben erhalten).');
     }
 
     function showScanTestResult(message, isError = false) {
@@ -4486,7 +5633,7 @@
     async function testScanWorkerConnection() {
       const urlInput = document.getElementById('scan-worker-url-input');
       const btn = document.getElementById('scan-test-btn');
-      const candidate = (urlInput && urlInput.value.trim() ? urlInput.value.trim() : getEffectiveWorkerUrl()).replace(/\/+$/, '');
+      const candidate = normalizeWorkerUrlInput((urlInput && urlInput.value.trim()) ? urlInput.value : getEffectiveWorkerUrl());
 
       if (!isValidWorkerUrl(candidate)) {
         showScanTestResult('Bitte gib zuerst eine gültige https://-Worker-Adresse ein.', true);
@@ -4501,12 +5648,13 @@
         const resp = await fetch(candidate, { method: 'GET' });
         const data = await resp.json().catch(() => ({}));
         if (resp.ok && data && data.ok) {
-          const modelInfo = data.model ? ` (Modell: ${data.model})` : '';
-          showScanTestResult(`✓ Worker erreichbar${modelInfo}. Jetzt noch «Verbindung speichern» klicken!`, false);
+          const modelInfo = data.model ? ` · Modell: ${data.model}` : '';
+          const d1Info = data.cloudSync ? ' · D1-Cloud aktiv' : ' · D1 noch nicht aktiv';
+          showScanTestResult(`✓ Worker erreichbar (${modelInfo.replace(/^ · /, '')}${d1Info}).`, false);
         } else {
           showScanTestResult(`Antwort erhalten (Status ${resp.status}), aber unerwartetes Format. Prüfe die Worker-URL.`, true);
         }
-      } catch (err) {
+      } catch {
         showScanTestResult('Worker nicht erreichbar. Prüfe die Adresse, Internetverbindung oder die ALLOWED_ORIGIN-Einstellung im Worker.', true);
       } finally {
         if (btn) {
@@ -4547,7 +5695,7 @@
       if (!file) return;
       clearScanError();
       try {
-        // Kompaktes Bild für localStorage-Speicherung + schärferes Bild für präzise KI-Texterkennung
+        // Kompaktes Bild für localStorage-/D1-Speicherung + schärferes Bild für präzise KI-Texterkennung
         const [compactUrl, crispUrl] = await Promise.all([
           compressImageFile(file, 1000, 0.72),
           compressImageFile(file, 1600, 0.85)
@@ -4558,7 +5706,7 @@
         const wrap = document.getElementById('scan-preview-wrap');
         if (img) img.src = compactUrl;
         if (wrap) wrap.classList.remove('hidden');
-      } catch (err) {
+      } catch {
         showScanError('Dieses Foto konnte im Browser nicht geöffnet werden. Bitte versuche ein JPG-, PNG- oder WebP-Bild.');
       }
       event.target.value = '';
@@ -4566,7 +5714,7 @@
 
     function resetScanPanel() {
       if (scanAbortController) {
-        try { scanAbortController.abort(); } catch (err) {}
+        try { scanAbortController.abort(); } catch {}
         scanAbortController = null;
       }
       setScanLoadingState(false);
@@ -4607,7 +5755,7 @@
       const rawIngredients = Array.isArray(safe.ingredients) ? safe.ingredients : [];
       const ingredients = rawIngredients.map(item => {
         if (!item || typeof item !== 'object') return null;
-        let name = String(item.name || '').trim();
+        const name = String(item.name || '').trim();
         if (!name) return null;
         const isHdr = Boolean(item.isHeader);
         if (isHdr) {
@@ -4679,14 +5827,9 @@
       }, 45000);
 
       try {
-        const headers = { 'Content-Type': 'application/json' };
-        if (scanConfig.familyPin) {
-          headers['X-Family-Pin'] = scanConfig.familyPin;
-        }
-
         const resp = await fetch(workerUrl, {
           method: 'POST',
-          headers,
+          headers: buildCloudHeaders(true),
           body: JSON.stringify({ imageBase64, mimeType }),
           signal: scanAbortController.signal
         });
@@ -4743,7 +5886,7 @@
       event.target.value = '';
     }
 
-    function importJsonRecipes() {
+    async function importJsonRecipes() {
       const ta = document.getElementById('json-import-input');
       const raw = ta ? ta.value.trim() : '';
       if (!raw) {
@@ -4753,32 +5896,26 @@
       try {
         const parsed = JSON.parse(raw);
         const list = Array.isArray(parsed) ? parsed : [parsed];
+        const importedItems = [];
         let added = 0;
         let updated = 0;
         list.forEach(item => {
           if (!item || typeof item !== 'object' || !item.title) return;
-          const clean = {
+          const clean = normalizeRecipe({
+            ...item,
             id: item.id || ('imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
-            title: String(item.title).trim(),
-            category: item.category ? String(item.category) : 'Hauptgerichte',
-            servings: Math.max(1, Number(item.servings) || 4),
-            prepTime: item.prepTime ? Number(item.prepTime) : null,
-            tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
-            origin: item.origin ? String(item.origin) : '',
-            favorite: Boolean(item.favorite),
-            ingredients: Array.isArray(item.ingredients) ? item.ingredients : [],
-            steps: Array.isArray(item.steps) ? item.steps.map(String) : [],
-            notes: item.notes ? String(item.notes) : '',
-            image: item.image ? String(item.image) : ''
-          };
+            updatedAt: Date.now()
+          });
           const idx = recipes.findIndex(r => r.id === clean.id);
           if (idx >= 0) {
+            clean.favorite = Boolean(recipes[idx].favorite);
             recipes[idx] = clean;
             updated++;
           } else {
             recipes.unshift(clean);
             added++;
           }
+          importedItems.push(clean);
         });
         saveRecipes(false);
         if (ta) ta.value = '';
@@ -4788,8 +5925,25 @@
         renderPopularTagPills();
         updateFavoriteCountBadge();
         showRecipesList();
-        showToast(`Import fertig: ${added} neu, ${updated} aktualisiert.`);
-      } catch (err) {
+
+        if (cloudState === 'connected' && importedItems.length > 0) {
+          importedItems.forEach(r => markPendingUpsert(r.id));
+          updateCloudUI();
+          const res = await uploadRecipesInChunks(importedItems, 'upsert');
+          if (res.ok) {
+            cloudMeta.lastSyncAt = Date.now();
+            cloudMeta.lastCloudCount = cloudMeta.knownCloudIds.length;
+            saveCloudMeta();
+            updateCloudUI();
+            showToast(`Import & Cloud-Upload fertig: ${added} neu, ${updated} aktualisiert.`);
+          } else {
+            showToast(`Lokal importiert (${added} neu, ${updated} aktualisiert) – Cloud-Upload folgt später.`, true);
+          }
+        } else {
+          updateCloudUI();
+          showToast(`Import fertig: ${added} neu, ${updated} aktualisiert.`);
+        }
+      } catch {
         showToast('Ungültiges JSON-Format – bitte überprüfe Klammern und Kommas.', true);
       }
     }
@@ -4815,14 +5969,18 @@
     }
 
     // =========================================================================
-    // 11. LÖSCH-MODAL & LIGHTBOX
+    // 11. LÖSCH-MODAL, LIGHTBOX & AUTO-SYNC-EVENTS
     // =========================================================================
     function openDeleteModal(id) {
       const rec = recipes.find(r => r.id === id);
       if (!rec) return;
       pendingDeleteId = rec.id;
       const textEl = document.getElementById('delete-modal-text');
-      if (textEl) textEl.textContent = `«${rec.title}» wird aus deiner Sammlung entfernt.`;
+      if (textEl) {
+        textEl.textContent = cloudState === 'connected'
+          ? `«${rec.title}» wird aus dem gemeinsamen Familienkochbuch entfernt.`
+          : `«${rec.title}» wird aus deiner lokalen Sammlung entfernt.`;
+      }
       const modal = document.getElementById('delete-modal');
       if (modal) {
         modal.classList.remove('hidden');
@@ -4841,7 +5999,8 @@
 
     function confirmDeleteRecipe() {
       if (!pendingDeleteId) return;
-      recipes = recipes.filter(r => r.id !== pendingDeleteId);
+      const deletedId = pendingDeleteId;
+      recipes = recipes.filter(r => r.id !== deletedId);
       saveRecipes(true);
       closeDeleteModal();
       renderCategoryPills();
@@ -4849,15 +6008,16 @@
       renderPopularTagPills();
       updateFavoriteCountBadge();
       showRecipesList();
-      showToast('Rezept gelöscht.');
+      pushDeleteToCloud(deletedId);
     }
 
     function openLightbox(id) {
       const rec = recipes.find(r => r.id === id);
-      if (!rec || !rec.image) return;
+      const safe = rec ? sanitizeImageSrc(rec.image) : '';
+      if (!safe) return;
       const img = document.getElementById('lightbox-img');
       const modal = document.getElementById('lightbox-modal');
-      if (img) img.src = rec.image;
+      if (img) img.src = safe;
       if (modal) {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -4872,11 +6032,28 @@
       }
     }
 
+    // Automatisch wieder abgleichen, sobald das Gerät online geht oder der Tab nach >60 s wieder geöffnet wird
+    window.addEventListener('online', () => {
+      if (isValidWorkerUrl(getEffectiveWorkerUrl()) && (scanConfig.familyPin || cloudState === 'connected')) {
+        syncWithCloud({ silent: true });
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && cloudState === 'connected') {
+        const ageMs = Date.now() - (cloudMeta.lastSyncAt || 0);
+        if (ageMs > 60_000) {
+          syncWithCloud({ silent: true });
+        }
+      }
+    });
+
     // ESC schliesst offene Overlays
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeLightbox();
         closeDeleteModal();
+        closeCloudModal();
         closeModal();
         closeShoppingDrawer();
       }
